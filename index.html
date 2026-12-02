@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eaf4ff">
+  <meta name="description" content="Dabao4U - Student-powered errands and delivery.">
+  <title>Dabao4U | Student-powered errands</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============ AUTH VIEW (Login / Register) ============ -->
+    <section id="authView" class="auth-view hidden">
+      <div class="auth-hero">
+        <img class="brand-logo auth-logo" src="logo.png" alt="Dabao4U logo">
+        <h1 id="authHeading">Welcome back 👋</h1>
+        <p class="muted" id="authSub">Log in to dabao with fellow students on campus.</p>
+      </div>
+
+      <div class="panel auth-panel">
+        <div class="mode-switch auth-tabs" role="group" aria-label="Log in or register">
+          <button class="mode-btn active" id="tabLogin">Log in</button>
+          <button class="mode-btn" id="tabRegister">Register</button>
+        </div>
+
+        <form id="loginForm" autocomplete="on">
+          <div class="field"><label>Student email</label><input name="email" type="email" placeholder="you@student.mmu.edu.my" required></div>
+          <div class="field"><label>Password</label><input name="password" type="password" placeholder="Your password" required></div>
+          <button class="primary-btn auth-submit">Log in</button>
+          <p class="muted auth-alt">New to Dabao4U? <a href="#" id="gotoRegister">Create an account</a></p>
+        </form>
+
+        <form id="registerForm" class="hidden" autocomplete="on">
+          <div class="field"><label>Full name</label><input name="name" placeholder="e.g. Hazel Tan" required maxlength="60"></div>
+          <div class="field"><label>Student email</label><input name="email" type="email" placeholder="you@student.mmu.edu.my" required>
+            <small class="auth-hint" id="emailHint">Must be a university address, e.g. ending in .edu.my</small></div>
+          <div class="field"><label>Student ID</label><input name="studentId" placeholder="e.g. STU2026001" required maxlength="20"></div>
+          <div class="field"><label>Password</label><input name="password" type="password" placeholder="At least 8 characters" required minlength="8"></div>
+          <button class="primary-btn auth-submit">Create account</button>
+          <p class="muted auth-alt">Already registered? <a href="#" id="gotoLogin">Log in</a></p>
+        </form>
+      </div>
+
+      <div class="panel demo-box" id="demoChips"></div>
+
+      <div class="info-strip auth-strip"><span>🎓</span><div><b>Students only.</b><p>Dabao4U is powered by university students. Register with your student email and we'll verify with a code (demo build shows it on screen).</p></div></div>
+    </section>
+
+    <!-- ============ ADMIN VIEW ============ -->
+    <section id="adminView" class="hidden">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Dabao4U admin"><img class="brand-logo-sm" src="logo.png" alt=""><span>Admin <span class="brand-accent">Console</span><small>Dabao4U platform management</small></span></a>
+        <div class="top-actions"><button class="secondary-btn" id="adminExitBtn">Exit admin</button></div>
+      </header>
+      <main>
+        <section class="welcome-row">
+          <div><p class="eyebrow">ADMINISTRATOR</p><h1>Admin Dashboard 🛠</h1><p class="muted">Live statistics and management for the Dabao4U platform.</p></div>
+          <button class="primary-btn danger-btn" id="adminLogoutBtn">Log out</button>
+        </section>
+        <section class="stats-grid" id="adminStats"></section>
+        <div class="filter-row" id="adminTabs" role="group" aria-label="Admin sections">
+          <button class="filter-chip on" data-admin-tab="overview">Overview</button>
+          <button class="filter-chip" data-admin-tab="users">Users</button>
+          <button class="filter-chip" data-admin-tab="orders">Orders</button>
+          <button class="filter-chip" data-admin-tab="trips">Trips</button>
+        </div>
+        <div id="adminOverviewWrap" class="admin-wrap">
+          <section class="panel"><div id="adminOverview"></div></section>
+        </div>
+        <div id="adminUsersWrap" class="admin-wrap hidden">
+          <section class="panel">
+            <div class="field"><input id="adminUserSearch" placeholder="Search users by name or email…"></div>
+            <div id="adminUsers" class="order-list"></div>
+          </section>
+        </div>
+        <div id="adminOrdersWrap" class="admin-wrap hidden">
+          <section class="panel"><div id="adminOrders" class="order-list"></div></section>
+        </div>
+        <div id="adminTripsWrap" class="admin-wrap hidden">
+          <section class="panel"><div id="adminTrips" class="trip-list"></div></section>
+        </div>
+      </main>
+    </section>
+
+    <!-- ============ APP VIEW ============ -->
+    <div id="appView" class="hidden">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Dabao4U home"><img class="brand-logo-sm" src="logo.png" alt="Dabao4U logo"><span>Dabao<span class="brand-accent">4U</span><small>Student-powered errands</small></span></a>
+        <div class="top-actions">
+          <button class="icon-btn" id="notificationBtn" title="Notifications" aria-label="Notifications">♧<span class="notification-dot" id="notificationDot"></span></button>
+          <button class="avatar" id="profileBtn" title="Profile" data-nav="profile">S</button>
+        </div>
+      </header>
+
+      <main>
+        <!-- ============ HOME PAGE ============ -->
+        <div class="page" id="page-home">
+          <section class="welcome-row">
+            <div><p class="eyebrow" id="greeting">WELCOME BACK</p><h1>Hi, <span id="userName">Student</span> 👋</h1><p class="muted">What can we help you with today?</p></div>
+            <div class="mode-switch" role="group" aria-label="Choose mode">
+              <button class="mode-btn active" data-mode="buyer">🛍 Buyer</button>
+              <button class="mode-btn" data-mode="runner">🛵 Runner</button>
+            </div>
+          </section>
+
+          <section class="stats-grid">
+            <article class="stat-card blue"><span class="stat-icon">🧾</span><div><strong id="activeCount">0</strong><small>Active orders</small></div></article>
+            <article class="stat-card green"><span class="stat-icon">💚</span><div><strong id="savedCount">RM 0.00</strong><small>Estimated savings</small></div></article>
+            <article class="stat-card lilac"><span class="stat-icon">📍</span><div><strong id="runnerCount">0</strong><small>Nearby runners</small></div></article>
+          </section>
+
+          <section class="ad-banner" id="adBanner" aria-label="Sponsored promotion">
+            <div class="ad-tag">AD · SPONSORED</div>
+            <div class="ad-main">
+              <span class="ad-emoji">🎉</span>
+              <div><b>Milo Fest at Lotus's — save up to RM8</b><p>Stock up before your next runner trip. Sponsored by campus partners.</p></div>
+            </div>
+            <button class="small-btn" id="adAction">Check it out</button>
+          </section>
+
+          <section class="panel mode-panel" id="buyerPanel">
+            <div class="section-heading"><div><p class="eyebrow">BUYER MODE</p><h2>Need something?</h2><p class="muted">Get it from a student who's already heading out.</p></div><span class="pill blue-pill">Tumpang, save more</span></div>
+            <div class="quick-actions">
+              <button class="quick-card" id="newOrderBtn"><span class="quick-icon blue-icon">＋</span><b>Request an order</b><small>Food, groceries or essentials</small></button>
+              <button class="quick-card" data-nav="trips"><span class="quick-icon green-icon">⌖</span><b>Find a runner</b><small>Browse available shopping trips</small></button>
+            </div>
+            <div class="section-heading compact"><div><h3>Available shopping trips</h3><p class="muted">Students going to nearby stores</p></div><button class="text-btn" data-nav="trips">View all →</button></div>
+            <div id="buyerTrips" class="trip-list"></div>
+          </section>
+
+          <section class="panel mode-panel hidden" id="runnerPanel">
+            <div class="section-heading"><div><p class="eyebrow green-text">RUNNER MODE</p><h2>Earn while you're out.</h2><p class="muted">Share your trip and help fellow students.</p></div><span class="pill green-pill">Campus earner</span></div>
+            <div class="runner-banner"><div><b>Your next trip can help someone.</b><p>Set your destination, available slots and return time.</p></div><button class="primary-btn" id="newTripBtn">＋ Broadcast trip</button></div>
+            <div class="section-heading compact"><div><h3>Incoming requests</h3><p class="muted">Review and manage buyer requests</p></div></div>
+            <div id="runnerRequests" class="order-list"></div>
+            <div class="section-heading compact"><div><h3>Your active trips</h3></div></div>
+            <div id="myTrips" class="trip-list"></div>
+          </section>
+
+          <section class="info-strip"><span>💡</span><div><b>Student-to-student, at store prices.</b><p>Agree on a fair delivery tip with your runner. Always check your receipt before confirming delivery.</p></div></section>
+        </div>
+
+        <!-- ============ ORDERS PAGE ============ -->
+        <div class="page hidden" id="page-orders">
+          <section class="welcome-row">
+            <div><p class="eyebrow">YOUR ACTIVITY</p><h1>Orders 🧾</h1><p class="muted">Track every request from posted to delivered.</p></div>
+            <button class="primary-btn" id="newOrderBtn2">＋ New order</button>
+          </section>
+          <div class="filter-row" id="orderFilters" role="group" aria-label="Filter orders">
+            <button class="filter-chip on" data-filter="all">All</button>
+            <button class="filter-chip" data-filter="active">Active</button>
+            <button class="filter-chip" data-filter="Delivered">Delivered</button>
+          </div>
+          <section class="panel"><div id="ordersList" class="order-list"></div></section>
+        </div>
+
+        <!-- ============ TRIPS PAGE ============ -->
+        <div class="page hidden" id="page-trips">
+          <section class="welcome-row">
+            <div><p class="eyebrow">LIVE RUNNER TRIPS</p><h1>Trips ⌖</h1><p class="muted">Students heading out to stores near campus right now.</p></div>
+            <button class="primary-btn green" id="newTripBtn2">＋ Broadcast trip</button>
+          </section>
+          <div class="live-strip"><span class="live-dot"></span>Live · refreshes automatically<span class="pill blue-pill" id="tripCount">0 live</span></div>
+          <section class="panel">
+            <div class="section-heading compact"><div><h3>Available shopping trips</h3><p class="muted">Tap Request to join a runner's trip</p></div></div>
+            <div id="allTrips" class="trip-list"></div>
+          </section>
+          <section class="panel">
+            <div class="section-heading compact"><div><h3>Your active trips</h3><p class="muted">Trips you have broadcast as a runner</p></div></div>
+            <div id="pageMyTrips" class="trip-list"></div>
+          </section>
+        </div>
+
+        <!-- ============ PROFILE PAGE ============ -->
+        <div class="page hidden" id="page-profile">
+          <section class="welcome-row">
+            <div><p class="eyebrow">ACCOUNT</p><h1>Profile ☺</h1><p class="muted">Your Dabao4U student account.</p></div>
+          </section>
+          <section class="panel profile-card">
+            <div class="avatar avatar-xl" id="profileAvatar">S</div>
+            <h2 id="profileName">Student</h2>
+            <p class="muted" id="profileEmail">student@university.edu</p>
+            <p class="profile-badges"><span class="pill blue-pill">🎓 Verified student</span><span class="pill green-pill" id="profileStudentId">STU2026001</span></p>
+          </section>
+          <section class="stats-grid">
+            <article class="stat-card blue"><span class="stat-icon">🧾</span><div><strong id="profileOrderCount">0</strong><small>Orders made</small></div></article>
+            <article class="stat-card green"><span class="stat-icon">💚</span><div><strong id="profileSavings">RM 0.00</strong><small>Estimated savings</small></div></article>
+            <article class="stat-card lilac"><span class="stat-icon">🛵</span><div><strong id="profileTripCount">0</strong><small>Trips broadcast</small></div></article>
+          </section>
+          <section class="panel">
+            <div class="menu">
+              <button class="menu-item" id="editProfileBtn"><span>✏️</span><div><b>Edit profile</b><small>Update your display name and email</small></div><span class="menu-chevron">›</span></button>
+              <button class="menu-item" data-nav="orders"><span>🧾</span><div><b>My orders</b><small>View your full order history</small></div><span class="menu-chevron">›</span></button>
+              <button class="menu-item" id="settingsBtn"><span>⚙️</span><div><b>Settings</b><small>Preferences, notifications & logout</small></div><span class="menu-chevron">›</span></button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <nav class="bottom-nav">
+        <button class="nav-item active" data-page="home"><span>⌂</span>Home</button>
+        <button class="nav-item" data-page="orders"><span>▤</span>Orders</button>
+        <button class="nav-item" data-page="trips"><span>⌖</span>Trips</button>
+        <button class="nav-item" data-page="profile"><span>☺</span>Profile</button>
+      </nav>
+    </div>
+  </div>
+
+  <dialog id="modal">
+    <div class="modal-head"><div><p class="eyebrow" id="modalEyebrow">DABAO4U</p><h2 id="modalTitle">Create request</h2></div><button class="close-btn" id="closeModal" aria-label="Close">×</button></div>
+    <div id="modalBody"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
