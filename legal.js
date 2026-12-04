@@ -89,7 +89,7 @@ const TERMS_HTML_LECTURER = `
 
 const PRIVACY_HTML_LECTURER = `
 <article class="legal">
-  <div class="notice notice-warn"><b>Draft.</b> Written to follow the Personal Data Protection Act 2010 (PDPA). A Bahasa Malaysia version is required before launch.</div>
+  <div class="notice notice-warn"><b>Draft.</b> Written to follow the Personal Data Protection Act 2010 (PDPA).</div>
   <p class="muted small">Last updated 1 December 2026</p>
 
   <h3>What we collect</h3>
@@ -128,5 +128,5 @@ const PRIVACY_HTML_LECTURER = `
   </ul>
 
   <h3>Contact</h3>
-  <a href="mailto:dabao4urotic4nai@gmail.com?subject=Data Protection Enquiry">dabao4urotic4nai@gmail.com</a>
+  <a href="mailto:dabao4urotic4nai@gmail.com?subject=Data Protection Enquiry">Data protection contact: dabao4urotic4nai@gmail.com. You may also complain to the Personal Data Protection Department(JPDP).</a>
 </article>`;
