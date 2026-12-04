@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#eaf4ff">
   <meta name="description" content="Dabao4U - Student-powered errands and delivery.">
   <title>Dabao4U | Student-powered errands</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <div class="app-shell">
@@ -32,20 +33,49 @@
           <p class="muted auth-alt">New to Dabao4U? <a href="#" id="gotoRegister">Create an account</a></p>
         </form>
 
-        <form id="registerForm" class="hidden" autocomplete="on">
-          <div class="field"><label>Full name</label><input name="name" placeholder="e.g. Hazel Tan" required maxlength="60"></div>
-          <div class="field"><label>Student email</label><input name="email" type="email" placeholder="you@student.mmu.edu.my" required>
-            <small class="auth-hint" id="emailHint">Must be a university address, e.g. ending in .edu.my</small></div>
-          <div class="field"><label>Student ID</label><input name="studentId" placeholder="e.g. STU2026001" required maxlength="20"></div>
-          <div class="field"><label>Password</label><input name="password" type="password" placeholder="At least 8 characters" required minlength="8"></div>
-          <button class="primary-btn auth-submit">Create account</button>
-          <p class="muted auth-alt">Already registered? <a href="#" id="gotoLogin">Log in</a></p>
-        </form>
+        <div id="registerWrap" class="hidden">
+          <div class="mode-switch signup-role-tabs" role="group" aria-label="Choose account type">
+            <button type="button" class="mode-btn active" id="signupBuyerBtn">🛍 Buyer Sign Up</button>
+            <button type="button" class="mode-btn" id="signupRunnerBtn">🛵 Runner Sign Up</button>
+          </div>
+
+          <form id="registerForm" autocomplete="on">
+            <input type="hidden" name="role" id="roleInput" value="buyer">
+            <div class="field"><label>Full name</label><input name="name" placeholder="e.g. Hazel Tan" required maxlength="60"></div>
+            <div class="field"><label>Student email</label><input name="email" type="email" placeholder="you@student.mmu.edu.my" required>
+              <small class="auth-hint" id="emailHint">Must be a university address, e.g. ending in .edu.my</small></div>
+            <div class="field"><label>Student ID</label><input name="studentId" placeholder="e.g. STU2026001" required maxlength="20"></div>
+            <div class="field"><label>Contact number</label><input name="contact" placeholder="e.g. 012-345 6789" maxlength="20"></div>
+            <div class="field"><label>Password</label><input name="password" type="password" placeholder="At least 8 characters" required minlength="8"></div>
+
+            <!-- Runner-only: RM20 deposit demonstration section -->
+            <div id="runnerSignupFields" class="hidden">
+              <div class="info-strip deposit-strip">
+                <span>💰</span>
+                <div>
+                  <b>Runner Deposit: RM20</b>
+                  <p>A refundable RM20 deposit is required as part of runner registration before you can accept orders. It protects buyers against order abandonment and is refunded when you stop running.</p>
+                  <p><b>Demonstration only:</b> this build does not process real payments, connect to online banking or charge any money. Ticking the box below is a simulated acknowledgement, clearly marked as a demo.</p>
+                  <p>Deposit status: <span class="pill blue-pill">Demo acknowledgement</span></p>
+                </div>
+              </div>
+              <label class="swap-toggle"><input type="checkbox" name="depositAck"><span class="swap-track"><span class="swap-thumb"></span></span>
+                <span class="swap-text"><b>I acknowledge the RM20 runner deposit requirement (demo acknowledgement — no payment will be taken)</b></span></label>
+            </div>
+
+            <label class="swap-toggle"><input type="checkbox" name="agree" required><span class="swap-track"><span class="swap-thumb"></span></span>
+              <span class="swap-text"><b>I have read and agree to the <a href="#" data-legal="terms">Terms &amp; Conditions</a> and <a href="#" data-legal="privacy">Privacy Policy</a></b></span></label>
+
+            <button class="primary-btn auth-submit">Create buyer account</button>
+            <p class="muted auth-alt">Already registered? <a href="#" id="gotoLogin">Log in</a></p>
+          </form>
+        </div>
       </div>
 
       <div class="panel demo-box" id="demoChips"></div>
 
       <div class="info-strip auth-strip"><span>🎓</span><div><b>Students only.</b><p>Dabao4U is powered by university students. Register with your student email and we'll verify with a code (demo build shows it on screen).</p></div></div>
+      <p class="muted auth-alt legal-links"><a href="#" data-legal="terms">Terms &amp; Conditions</a> · <a href="#" data-legal="privacy">Privacy Policy</a></p>
     </section>
 
     <!-- ============ ADMIN VIEW ============ -->
@@ -65,6 +95,7 @@
           <button class="filter-chip" data-admin-tab="users">Users</button>
           <button class="filter-chip" data-admin-tab="orders">Orders</button>
           <button class="filter-chip" data-admin-tab="trips">Trips</button>
+          <button class="filter-chip" data-admin-tab="files">Data files</button>
         </div>
         <div id="adminOverviewWrap" class="admin-wrap">
           <section class="panel"><div id="adminOverview"></div></section>
@@ -80,6 +111,14 @@
         </div>
         <div id="adminTripsWrap" class="admin-wrap hidden">
           <section class="panel"><div id="adminTrips" class="trip-list"></div></section>
+        </div>
+        <div id="adminFilesWrap" class="admin-wrap hidden">
+          <section class="panel">
+            <div class="section-heading"><div><p class="eyebrow">TXT DATA STORAGE</p><h3>users.txt</h3><p class="muted">User profiles (no passwords, hashes, codes or payment data — passwords stay salted-hashed in the auth store).</p></div><button class="small-btn" id="downloadUsersTxt">⬇ Download users.txt</button></div>
+            <pre class="txt-preview" id="adminFiles"></pre>
+            <div class="section-heading compact"><div><h3>buyer_earnings.txt</h3><p class="muted">One savings record per delivered order, keyed by order ID so duplicates and refresh-inflation are impossible.</p></div><button class="small-btn green" id="downloadEarningsTxt">⬇ Download buyer_earnings.txt</button></div>
+            <pre class="txt-preview" id="adminEarningsFile"></pre>
+          </section>
         </div>
       </main>
     </section>
@@ -107,7 +146,7 @@
 
           <section class="stats-grid">
             <article class="stat-card blue"><span class="stat-icon">🧾</span><div><strong id="activeCount">0</strong><small>Active orders</small></div></article>
-            <article class="stat-card green"><span class="stat-icon">💚</span><div><strong id="savedCount">RM 0.00</strong><small>Estimated savings</small></div></article>
+            <article class="stat-card green" id="savedCountCard"><span class="stat-icon">💚</span><div><strong id="savedCount">RM 0.00</strong><small>Estimated savings</small></div></article>
             <article class="stat-card lilac"><span class="stat-icon">📍</span><div><strong id="runnerCount">0</strong><small>Nearby runners</small></div></article>
           </section>
 
@@ -137,6 +176,13 @@
             <div id="runnerRequests" class="order-list"></div>
             <div class="section-heading compact"><div><h3>Your active trips</h3></div></div>
             <div id="myTrips" class="trip-list"></div>
+          </section>
+
+          <!-- Nearby merchants: promotion & discovery only — orders stay inside Dabao4U -->
+          <section class="panel" id="merchantsPanel">
+            <div class="section-heading"><div><p class="eyebrow">SPONSORED MERCHANTS</p><h2>Nearby Restaurants &amp; Shops 🏪</h2><p class="muted">Discover restaurants and shops around MMU Melaka.</p></div><span class="pill blue-pill">Promotion only</span></div>
+            <div id="merchantsSection"></div>
+            <div class="info-strip" style="margin-top:16px"><span>🛵</span><div><b>Orders stay in Dabao4U.</b><p>Merchants shown here are promotions and discovery only — they don't receive your orders directly. Place your request through Dabao4U and a student runner will dabao it for you.</p></div></div>
           </section>
 
           <section class="info-strip"><span>💡</span><div><b>Student-to-student, at store prices.</b><p>Agree on a fair delivery tip with your runner. Always check your receipt before confirming delivery.</p></div></section>
@@ -186,7 +232,7 @@
           </section>
           <section class="stats-grid">
             <article class="stat-card blue"><span class="stat-icon">🧾</span><div><strong id="profileOrderCount">0</strong><small>Orders made</small></div></article>
-            <article class="stat-card green"><span class="stat-icon">💚</span><div><strong id="profileSavings">RM 0.00</strong><small>Estimated savings</small></div></article>
+            <article class="stat-card green" id="profileSavingsCard"><span class="stat-icon">💚</span><div><strong id="profileSavings">RM 0.00</strong><small>Estimated savings</small></div></article>
             <article class="stat-card lilac"><span class="stat-icon">🛵</span><div><strong id="profileTripCount">0</strong><small>Trips broadcast</small></div></article>
           </section>
           <section class="panel">
@@ -194,6 +240,12 @@
               <button class="menu-item" id="editProfileBtn"><span>✏️</span><div><b>Edit profile</b><small>Update your display name and email</small></div><span class="menu-chevron">›</span></button>
               <button class="menu-item" data-nav="orders"><span>🧾</span><div><b>My orders</b><small>View your full order history</small></div><span class="menu-chevron">›</span></button>
               <button class="menu-item" id="settingsBtn"><span>⚙️</span><div><b>Settings</b><small>Preferences, notifications & logout</small></div><span class="menu-chevron">›</span></button>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="menu">
+              <button class="menu-item" data-legal="terms"><span>📄</span><div><b>Terms &amp; Conditions</b><small>Read the full Dabao4U terms</small></div><span class="menu-chevron">›</span></button>
+              <button class="menu-item" data-legal="privacy"><span>🔒</span><div><b>Privacy Policy</b><small>How Dabao4U handles your data</small></div><span class="menu-chevron">›</span></button>
             </div>
           </section>
         </div>
@@ -213,5 +265,7 @@
     <div id="modalBody"></div>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
+  <script src="legal.js"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

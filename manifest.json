@@ -1,0 +1,13 @@
+{
+  "name": "Dabao4U - Student Errands",
+  "short_name": "Dabao4U",
+  "description": "Student-powered food, grocery and essentials errands.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f9fc",
+  "theme_color": "#eaf4ff",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

@@ -92,3 +92,44 @@
 #adminUserSearch{border:1px solid #dfe7ef;border-radius:11px;padding:12px;font:500 13px 'DM Sans';outline:none;width:100%}
 @media(max-width:650px){.admin-grid{grid-template-columns:1fr}.brand-logo-sm{width:36px}}
 
+
+/* ===== Sign-up role tabs ===== */
+.signup-role-tabs{margin:0 0 16px;width:100%}
+.signup-role-tabs .mode-btn{flex:1}
+
+/* ===== Deposit (demo) ===== */
+.deposit-strip{background:#fff4df;border-color:#f0dfb2;color:#78653c;margin-bottom:12px}
+.deposit-strip p{margin:6px 0 0;font-size:11px;line-height:1.55}
+.deposit-strip .pill{margin-top:6px;display:inline-block}
+
+/* ===== Verify error ===== */
+.verify-error{background:#fdeee9;border:1px solid #f3cfc2;color:#c0532f;font-size:12px;font-weight:700;border-radius:11px;padding:11px 13px;margin:0 0 13px}
+
+/* ===== Merchants ===== */
+.merchant-note{color:var(--muted);font-size:11px;line-height:1.5;margin:0 0 14px}
+.merchant-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.merchant-card{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;transition:.2s}
+.merchant-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.merchant-banner{height:64px;display:grid;place-items:center;font-size:30px;background:linear-gradient(110deg,#f0f7ff,#eff9f2)}
+.merchant-body{padding:13px 14px 15px}
+.merchant-body b{font-size:13px}
+.merchant-cat{color:var(--blue-dark);font-size:10px;font-weight:800;margin:3px 0 0}
+.merchant-desc{color:var(--muted);font-size:11px;line-height:1.45;margin:6px 0 0}
+.merchant-meta{color:var(--muted);font-size:10px;line-height:1.5;margin:8px 0 10px}
+@media(max-width:900px){.merchant-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.merchant-grid{grid-template-columns:1fr}}
+
+/* ===== Legal documents ===== */
+.legal{font-size:13px;line-height:1.65}
+.legal h3{font:800 15px Manrope;margin:18px 0 6px}
+.legal ul{padding-left:20px;margin:8px 0}
+.legal li{margin-bottom:6px}
+.legal blockquote{margin:10px 0;padding:10px 14px;background:#f7f9fc;border-left:3px solid var(--blue);border-radius:8px;font-size:12px}
+.notice{border-radius:12px;padding:12px 14px;font-size:12px;margin-bottom:12px}
+.notice-warn{background:#fff4df;border:1px solid #f0dfb2;color:#78653c}
+.legal .small{font-size:11px}
+.legal-links{text-align:center;margin-top:4px}
+.legal-links a{color:var(--blue-dark);font-weight:800;text-decoration:none}
+
+/* ===== Admin TXT preview ===== */
+.txt-preview{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:13px;font:11px/1.6 ui-monospace,Consolas,monospace;overflow:auto;max-height:260px;white-space:pre;margin:0 0 10px}
