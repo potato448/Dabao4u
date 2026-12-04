@@ -128,5 +128,8 @@ const PRIVACY_HTML_LECTURER = `
   </ul>
 
   <h3>Contact</h3>
-  <a href="mailto:dabao4urotic4nai@gmail.com?subject=Data Protection Enquiry">Data protection contact: dabao4urotic4nai@gmail.com. You may also complain to the Personal Data Protection Department(JPDP).</a>
+  <p>Data protection contact:
+    <a href="mailto:dabao4urotic4nai@gmail.com?subject=Data Protection Enquiry"> dabao4urotic4nai@gmail.com. </a>
+    You may also complain to the Personal Data Protection Department(JPDP).
+  </p>
 </article>`;
