@@ -250,6 +250,30 @@ function canViewOrderDetails(o){
 
   return isBuyer||isAssignedRunner;
 }
+function canViewBasicOrderDetails(o){
+  const u=currentUser();
+  if(!u)return false;
+
+  const isBuyer=orderBuyerEmail(o)===u.email;
+  const isAcceptedRunner=canViewOrderDetails(o);
+  const isAvailableRunner=canAcceptOrder(o);
+
+  return isBuyer||isAcceptedRunner||isAvailableRunner;
+}
+function canCancelOrder(o){
+  const u=currentUser();
+  return !!u &&
+    isBuyerMode() &&
+    orderBuyerEmail(o)===u.email &&
+    o.status==="Requested";
+}
+function canDeclineOrder(o){
+  const u=currentUser();
+  return !!u &&
+    isRunnerMode() &&
+    o.runnerEmail===u.email &&
+    ["Requested","Accepted"].includes(o.status);
+}
 function visibleOrders(){
   const u=currentUser();if(!u)return [];
   if(db.mode==="runner"){
@@ -591,18 +615,30 @@ function orderHTML(o){
   let actions="";
 
   if(canAcceptOrder(o)){
-    actions=`<button class="small-btn" data-accept="${escapeHTML(o.id)}">Accept</button>`;
-  }else if(canUploadReceipt(o)){
-    actions=`<button class="small-btn" data-progress="${escapeHTML(o.id)}">Mark purchased</button>`;
-  }else if(canProgressOrder(o)){
-    actions=`<button class="small-btn" data-progress="${escapeHTML(o.id)}">${o.status==="Purchased"?"On the way":"Delivered"}</button>`;
-  }else if(canConfirmOrder(o)){
-    actions=`<button class="small-btn green" data-confirm="${escapeHTML(o.id)}">Confirm</button>`;
+    actions+=`<button class="small-btn" data-accept="${escapeHTML(o.id)}">Accept</button>`;
   }
 
-  const detailsButton=canViewOrderDetails(o)
+  if(canUploadReceipt(o)){
+    actions+=`<button class="small-btn" data-progress="${escapeHTML(o.id)}">Mark purchased</button>`;
+  }else if(canProgressOrder(o)){
+    actions+=`<button class="small-btn" data-progress="${escapeHTML(o.id)}">${o.status==="Purchased"?"On the way":"Delivered"}</button>`;
+  }
+
+  if(canConfirmOrder(o)){
+    actions+=`<button class="small-btn green" data-confirm="${escapeHTML(o.id)}">Confirm</button>`;
+  }
+
+  if(canCancelOrder(o)){
+    actions+=`<button class="small-btn" data-cancel="${escapeHTML(o.id)}">Cancel order</button>`;
+  }
+
+  if(canDeclineOrder(o)){
+    actions+=`<button class="small-btn" data-decline="${escapeHTML(o.id)}">Decline</button>`;
+  }
+
+  const detailsButton=canViewBasicOrderDetails(o)
     ? `<button class="small-btn" data-detail="${escapeHTML(o.id)}">Details</button>`
-    : `<button class="small-btn" data-denied="${escapeHTML(o.id)}">Details</button>`;
+    : "";
 
   return `
     <article class="order-card">
@@ -612,16 +648,13 @@ function orderHTML(o){
           <b>${escapeHTML(o.store)}</b>
           <p>
             ${escapeHTML(o.items)}<br>
-            ${escapeHTML(o.id)} ·
-            ${canViewOrderDetails(o)
-              ? escapeHTML(o.runner||"Waiting for runner")
-              : "Runner: private"}
+            ${escapeHTML(o.id)}
           </p>
         </div>
       </div>
       <div class="trip-meta">
         <span class="status ${statusClass(o.status)}">${escapeHTML(o.status)}</span>
-        ${canViewOrderDetails(o)?`<strong>${money(o.fee)}</strong>`:""}
+        <strong>${money(o.fee)}</strong>
         ${actions}
         ${detailsButton}
       </div>
@@ -630,6 +663,8 @@ function orderHTML(o){
 function bindDynamic(){
  $$("[data-join]").forEach(b=>b.onclick=()=>openOrderForTrip(b.dataset.join));
  $$("[data-accept]").forEach(b=>b.onclick=()=>acceptOrder(b.dataset.accept));
+ $$("[data-cancel]").forEach(b=>b.onclick=()=>cancelOrder(b.dataset.cancel));
+ $$("[data-decline]").forEach(b=>b.onclick=()=>declineOrder(b.dataset.decline));
  $$("[data-progress]").forEach(b=>b.onclick=()=>progressOrder(b.dataset.progress));
  $$("[data-confirm]").forEach(b=>b.onclick=()=>confirmOrder(b.dataset.confirm));
  $$("[data-detail]").forEach(b=>b.onclick=()=>showOrder(b.dataset.detail));
@@ -811,6 +846,56 @@ function acceptOrder(id){
  db.notifications.unshift(`You accepted order ${o.id}.`);
  save();toast("Order accepted.");
 }
+function cancelOrder(id){
+  const o=db.orders.find(x=>x.id===id);
+  if(!o)return;
+
+  if(!canCancelOrder(o)){
+    toast("You can only cancel your own order before a runner accepts it.");
+    return;
+  }
+
+  if(!confirm("Are you sure you want to cancel this order?"))return;
+
+  o.status="Cancelled";
+
+  db.notifications.unshift(
+    `Buyer cancelled order ${o.id}.`
+  );
+
+  save();
+  toast("Order cancelled.");
+}
+
+function declineOrder(id){
+  const o=db.orders.find(x=>x.id===id);
+  if(!o)return;
+
+  if(!canDeclineOrder(o)){
+    toast("You cannot decline this order at its current stage.");
+    return;
+  }
+
+  if(!confirm("Are you sure you want to decline this order?"))return;
+
+  const previousRunner=o.runner;
+
+  o.status="Requested";
+  o.runner="";
+  o.runnerEmail="";
+  o.runnerAccepted=false;
+
+  db.notifications.unshift(
+    `Runner ${previousRunner} declined order ${o.id}. The order is available again.`
+  );
+
+  db.notifications.unshift(
+    `Your order ${o.id} is available for another runner.`
+  );
+
+  save();
+  toast("Order declined. Other runners can now accept it.");
+}
 function progressOrder(id){
  const o=db.orders.find(x=>x.id===id);if(!o)return;
  if(!canProgressOrder(o)){toast("Only the assigned runner in Runner mode can update this order.");return}
@@ -842,29 +927,38 @@ function showOrder(id){
   const o=db.orders.find(x=>x.id===id);
   if(!o)return;
 
-  if(!canViewOrderDetails(o)){
-    toast("This order's details are private to its buyer and assigned runner.");
+  if(!canViewBasicOrderDetails(o)){
+    toast("You are not allowed to view this order.");
     return;
   }
 
   const u=currentUser();
   const mine=orderBuyerEmail(o)===u.email;
+  const acceptedRunner=canViewOrderDetails(o);
 
-  const deliveryHTML=`
+  const deliveryHTML=(mine||acceptedRunner)?`
     <div class="detail-list" style="margin-top:12px">
       <b>📍 Delivery Address</b><br>
       ${escapeHTML(o.deliveryAddress||"No delivery address provided.")}
-
       <br><br>
       <b>Additional Delivery Instructions</b><br>
       ${escapeHTML(o.deliveryInstructions||"No additional instructions.")}
-    </div>`;
+    </div>
+  `:`
+    <div class="info-strip" style="margin-top:12px">
+      <span>🔒</span>
+      <div>
+        <b>Delivery address is private</b>
+        <p>Accept this order to view the delivery address and instructions.</p>
+      </div>
+    </div>
+  `;
 
   openModal("Order details",`
     <div class="detail-list">
       <b>${escapeHTML(o.store)}</b><br>
       Order: ${escapeHTML(o.id)}<br>
-      Buyer: ${escapeHTML(mine?o.buyer:"(you are the runner)")}<br>
+      Buyer: ${escapeHTML(o.buyer)}<br>
       Runner: ${escapeHTML(o.runner||"Not assigned")}<br>
       Items: ${escapeHTML(o.items)}<br>
       Notes: ${escapeHTML(o.notes||"None")}<br>
