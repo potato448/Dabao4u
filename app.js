@@ -61,9 +61,25 @@ function db_migrate(raw){
   }
   // Tag seed orders/trips with emails so ownership checks work on old data.
   for(const o of raw.orders||[]){
-    if(o.buyerEmail===undefined){const b=Object.values(raw.users).find(u=>u.name===o.buyer);o.buyerEmail=b?b.email:""}
-    if(o.runnerEmail===undefined){const r=Object.values(raw.users).find(u=>u.name===o.runner);o.runnerEmail=r?r.email:""}
+  if(o.buyerEmail===undefined){
+    const b=Object.values(raw.users).find(u=>u.name===o.buyer);
+    o.buyerEmail=b?b.email:"";
   }
+
+  if(o.runnerEmail===undefined){
+    const r=Object.values(raw.users).find(u=>u.name===o.runner);
+    o.runnerEmail=r?r.email:"";
+  }
+
+  // Preserve existing accepted orders during migration.
+  if(o.runnerAccepted===undefined){
+    o.runnerAccepted=!!(o.runnerEmail && o.status!=="Requested");
+  }
+
+  // Older orders remain valid, but have no address until updated.
+  if(o.deliveryAddress===undefined)o.deliveryAddress="";
+  if(o.deliveryInstructions===undefined)o.deliveryInstructions="";
+}
   for(const t of raw.trips||[]){
     if(t.runnerEmail===undefined){const r=Object.values(raw.users).find(u=>u.name===t.runner);t.runnerEmail=r?r.email:""}
   }
@@ -222,9 +238,17 @@ function canConfirmOrder(o){
   return orderBuyerEmail(o)===u.email&&o.status==="On the Way";
 }
 function canViewOrderDetails(o){
-  const u=currentUser();if(!u)return false;
-  // Private order info only for the buyer who created it or the assigned runner.
-  return orderBuyerEmail(o)===u.email||o.runnerEmail===u.email;
+  const u=currentUser();
+  if(!u)return false;
+
+  const isBuyer=orderBuyerEmail(o)===u.email;
+  const isAssignedRunner=
+    db.mode==="runner" &&
+    u.capabilities.includes("runner") &&
+    o.runnerEmail===u.email &&
+    o.runnerAccepted===true;
+
+  return isBuyer||isAssignedRunner;
 }
 function visibleOrders(){
   const u=currentUser();if(!u)return [];
@@ -564,14 +588,44 @@ function tripHTML(trips,showJoin){
  return trips.map(t=>`<article class="trip-card"><div class="trip-main"><div class="store-icon">🛒</div><div><b>${escapeHTML(t.store)}</b><p>📍 ${escapeHTML(t.area)} · ${escapeHTML(t.when)}<br>👤 ${escapeHTML(t.runner)} · ${t.slots} slots available</p></div></div><div class="trip-meta"><strong>${money(t.fee)} tip</strong><small>Back by ${escapeHTML(t.returnTime)}</small>${showJoin?`<button class="small-btn" data-join="${t.id}">Request</button>`:`<button class="small-btn green" data-endtrip="${t.id}">End trip</button>`}</div></article>`).join("");
 }
 function orderHTML(o){
- let actions;
- if(canAcceptOrder(o))actions=`<button class="small-btn" data-accept="${o.id}">Accept</button>`;
- else if(canUploadReceipt(o))actions=`<button class="small-btn" data-progress="${o.id}">Mark purchased</button>`;
- else if(canProgressOrder(o))actions=`<button class="small-btn" data-progress="${o.id}">${o.status==="Purchased"?"On the way":"Delivered"}</button>`;
- else if(canConfirmOrder(o))actions=`<button class="small-btn green" data-confirm="${o.id}">Confirm</button>`;
- else if(canViewOrderDetails(o))actions=`<button class="small-btn" data-detail="${o.id}">Details</button>`;
- else actions=`<button class="small-btn" data-denied="${o.id}">Details</button>`;
- return `<article class="order-card"><div class="order-main"><div class="store-icon">🧾</div><div><b>${escapeHTML(o.store)}</b><p>${escapeHTML(o.items)}<br>${escapeHTML(o.id)} · ${canViewOrderDetails(o)?escapeHTML(o.runner||"Waiting for runner"):"Runner: private"}</p></div></div><div class="trip-meta"><span class="status ${statusClass(o.status)}">${escapeHTML(o.status)}</span>${canViewOrderDetails(o)?`<strong>${money(o.fee)}</strong>`:""}${actions}</div></article>`;
+  let actions="";
+
+  if(canAcceptOrder(o)){
+    actions=`<button class="small-btn" data-accept="${escapeHTML(o.id)}">Accept</button>`;
+  }else if(canUploadReceipt(o)){
+    actions=`<button class="small-btn" data-progress="${escapeHTML(o.id)}">Mark purchased</button>`;
+  }else if(canProgressOrder(o)){
+    actions=`<button class="small-btn" data-progress="${escapeHTML(o.id)}">${o.status==="Purchased"?"On the way":"Delivered"}</button>`;
+  }else if(canConfirmOrder(o)){
+    actions=`<button class="small-btn green" data-confirm="${escapeHTML(o.id)}">Confirm</button>`;
+  }
+
+  const detailsButton=canViewOrderDetails(o)
+    ? `<button class="small-btn" data-detail="${escapeHTML(o.id)}">Details</button>`
+    : `<button class="small-btn" data-denied="${escapeHTML(o.id)}">Details</button>`;
+
+  return `
+    <article class="order-card">
+      <div class="order-main">
+        <div class="store-icon">🧾</div>
+        <div>
+          <b>${escapeHTML(o.store)}</b>
+          <p>
+            ${escapeHTML(o.items)}<br>
+            ${escapeHTML(o.id)} ·
+            ${canViewOrderDetails(o)
+              ? escapeHTML(o.runner||"Waiting for runner")
+              : "Runner: private"}
+          </p>
+        </div>
+      </div>
+      <div class="trip-meta">
+        <span class="status ${statusClass(o.status)}">${escapeHTML(o.status)}</span>
+        ${canViewOrderDetails(o)?`<strong>${money(o.fee)}</strong>`:""}
+        ${actions}
+        ${detailsButton}
+      </div>
+    </article>`;
 }
 function bindDynamic(){
  $$("[data-join]").forEach(b=>b.onclick=()=>openOrderForTrip(b.dataset.join));
@@ -590,6 +644,30 @@ function openModal(title,html,eyebrow="DABAO4U"){
 function closeModal(){$("#modal").close()}
 
 /* ================= New order (with allowSubs option) ================= */
+function deliveryAddressFields(){
+  return `
+    <div class="field">
+      <label>Delivery Address *</label>
+      <textarea
+        name="deliveryAddress"
+        placeholder="e.g. MMU Melaka, Hostel Block A, Room 205"
+        required
+        minlength="5"
+        maxlength="500"
+      ></textarea>
+      <small class="auth-hint">
+        Include building, block, floor and room number where applicable.
+      </small>
+    </div>
+    <div class="field">
+      <label>Additional Delivery Instructions (Optional)</label>
+      <textarea
+        name="deliveryInstructions"
+        placeholder="e.g. Please call me when you arrive."
+        maxlength="500"
+      ></textarea>
+    </div>`;
+}
 const swapToggle=(checked)=>`
  <label class="swap-toggle"><input type="checkbox" name="allowSubs" ${checked?"checked":""}><span class="swap-track"><span class="swap-thumb"></span></span>
  <span class="swap-text"><b>OK to swap out-of-stock items with a similar one (same price)</b><small>Your runner can pick the closest alternative if your item is unavailable.</small></span></label>`;
@@ -599,13 +677,56 @@ function openNewOrder(){
  openModal("Create shopping request",`<form id="orderForm">
  <div class="field"><label>Store or destination</label><input name="store" placeholder="e.g. Lotus's Bukit Beruang" required></div>
  <div class="field"><label>Items and quantities</label><textarea name="items" placeholder="e.g. 2 nasi lemak, 1 iced Milo" required></textarea></div>
+ ${deliveryAddressFields()}
  <div class="field"><label>Dietary, brand or shopping notes</label><input name="notes" placeholder="e.g. No onion, any brand"></div>
  ${swapToggle(true)}
  <div class="form-grid"><div class="field"><label>Proposed delivery tip (RM)</label><input name="fee" type="number" min="0" step=".50" value="3.00" required></div>
  <div class="field"><label>Payment method</label><select name="method"><option>DuitNow</option><option>Cash</option><option>Bank transfer</option></select></div></div>
  <div class="form-actions"><button type="button" class="secondary-btn" id="cancelForm">Cancel</button><button class="primary-btn">Send request</button></div></form>`);
  $("#cancelForm").onclick=closeModal;
- $("#orderForm").onsubmit=e=>{e.preventDefault();const u=currentUser();if(!canCreateOrder()||!u){toast("Only buyers can create orders.");return}const f=new FormData(e.target);db.orders.push({id:"D"+Date.now().toString().slice(-6),buyer:u.name,buyerEmail:u.email,runner:"",runnerEmail:"",store:f.get("store"),items:f.get("items"),notes:f.get("notes"),fee:+f.get("fee"),method:f.get("method"),status:"Requested",date:"Today",receipt:null,allowSubs:f.get("allowSubs")==="on"});db.notifications.unshift("Your request has been posted.");save();closeModal();switchPage("orders");toast("Request sent!")};
+ $("#orderForm").onsubmit=e=>{
+  e.preventDefault();
+  const u=currentUser();
+
+  if(!canCreateOrder()||!u){
+    toast("Only buyers can create orders.");
+    return;
+  }
+
+  const f=new FormData(e.target);
+  const deliveryAddress=String(f.get("deliveryAddress")||"").trim();
+  const deliveryInstructions=String(f.get("deliveryInstructions")||"").trim();
+
+  if(deliveryAddress.length<5){
+    toast("Please enter your complete delivery address.");
+    return;
+  }
+
+  db.orders.push({
+    id:"D"+Date.now().toString().slice(-6),
+    buyer:u.name,
+    buyerEmail:u.email,
+    runner:"",
+    runnerEmail:"",
+    store:f.get("store"),
+    items:f.get("items"),
+    notes:f.get("notes"),
+    deliveryAddress,
+    deliveryInstructions,
+    fee:+f.get("fee"),
+    method:f.get("method"),
+    status:"Requested",
+    date:"Today",
+    receipt:null,
+    allowSubs:f.get("allowSubs")==="on"
+  });
+
+  db.notifications.unshift("Your request has been posted.");
+  save();
+  closeModal();
+  switchPage("orders");
+  toast("Request sent!");
+};
 }
 
 /* ================= Trips ================= */
@@ -625,9 +746,54 @@ function openOrderForTrip(id){
  if(!canCreateOrder()){toast("Switch to Buyer mode to request from a trip.");return}
  const t=db.trips.find(x=>x.id===id);if(!t)return;
  if(t.runnerEmail===currentUser()?.email){toast("This is your own trip — you can't order from yourself.");return}
- openModal("Request from this runner",`<p class="muted" style="margin-bottom:14px">Shopping with <b>${escapeHTML(t.runner)}</b> at <b>${escapeHTML(t.store)}</b>.</p><form id="joinForm"><div class="field"><label>What do you need?</label><textarea name="items" placeholder="List items and quantities" required></textarea></div><div class="field"><label>Notes / preferences</label><input name="notes" placeholder="Brand, size, dietary notes"></div>${swapToggle(true)}<div class="form-grid"><div class="field"><label>Your delivery tip (RM)</label><input name="fee" type="number" min="0" step=".50" value="${t.fee}" required></div><div class="field"><label>Payment</label><select name="method"><option>DuitNow</option><option>Cash</option><option>Bank transfer</option></select></div></div><div class="form-actions"><button type="button" class="secondary-btn" id="cancelForm">Cancel</button><button class="primary-btn">Send request</button></div></form>`);
+ openModal("Request from this runner",`<p class="muted" style="margin-bottom:14px">Shopping with <b>${escapeHTML(t.runner)}</b> at <b>${escapeHTML(t.store)}</b>.</p><form id="joinForm"><div class="field"><label>What do you need?</label><textarea name="items" placeholder="List items and quantities" required></textarea></div>${deliveryAddressFields()}<div class="field"><label>Notes / preferences</label><input name="notes" placeholder="Brand, size, dietary notes"></div>${swapToggle(true)}<div class="form-grid"><div class="field"><label>Your delivery tip (RM)</label><input name="fee" type="number" min="0" step=".50" value="${t.fee}" required></div><div class="field"><label>Payment</label><select name="method"><option>DuitNow</option><option>Cash</option><option>Bank transfer</option></select></div></div><div class="form-actions"><button type="button" class="secondary-btn" id="cancelForm">Cancel</button><button class="primary-btn">Send request</button></div></form>`);
  $("#cancelForm").onclick=closeModal;
- $("#joinForm").onsubmit=e=>{e.preventDefault();const u=currentUser();if(!canCreateOrder()||!u){toast("Only buyers can send requests.");return}const f=new FormData(e.target);db.orders.push({id:"D"+Date.now().toString().slice(-6),buyer:u.name,buyerEmail:u.email,runner:t.runner,runnerEmail:t.runnerEmail,store:t.store,items:f.get("items"),notes:f.get("notes"),fee:+f.get("fee"),method:f.get("method"),status:"Requested",date:"Today",receipt:null,tripId:id,allowSubs:f.get("allowSubs")==="on"});t.slots=Math.max(0,t.slots-1);db.notifications.unshift("Your request was sent to "+t.runner+".");save();closeModal();switchPage("orders");toast("Request sent to runner!")};
+ $("#joinForm").onsubmit=e=>{
+  e.preventDefault();
+
+  const u=currentUser();
+
+  if(!canCreateOrder()||!u){
+    toast("Only buyers can send requests.");
+    return;
+  }
+
+  const f=new FormData(e.target);
+  const deliveryAddress=String(f.get("deliveryAddress")||"").trim();
+  const deliveryInstructions=String(f.get("deliveryInstructions")||"").trim();
+
+  if(deliveryAddress.length<5){
+    toast("Please enter your complete delivery address.");
+    return;
+  }
+
+  db.orders.push({
+    id:"D"+Date.now().toString().slice(-6),
+    buyer:u.name,
+    buyerEmail:u.email,
+    runner:t.runner,
+    runnerEmail:t.runnerEmail,
+    store:t.store,
+    items:f.get("items"),
+    notes:f.get("notes"),
+    deliveryAddress,
+    deliveryInstructions,
+    fee:+f.get("fee"),
+    method:f.get("method"),
+    status:"Requested",
+    date:"Today",
+    receipt:null,
+    tripId:id,
+    allowSubs:f.get("allowSubs")==="on"
+  });
+
+  t.slots=Math.max(0,t.slots-1);
+  db.notifications.unshift("Your request was sent to "+t.runner+".");
+  save();
+  closeModal();
+  switchPage("orders");
+  toast("Request sent to runner!");
+};
 }
 
 /* ================= Order flow (guarded) ================= */
@@ -638,7 +804,10 @@ function acceptOrder(id){
  // Atomic accept: status check + assignment in one synchronous pass, so two
  // runners clicking at once cannot both claim the same order.
  if(o.status!=="Requested"){toast("Order was just taken by another runner.");render();return}
- o.status="Accepted";o.runnerEmail=currentUser().email;o.runner=currentUser().name;
+ o.status="Accepted";
+ o.runnerEmail=currentUser().email;
+ o.runner=currentUser().name;
+ o.runnerAccepted=true;
  db.notifications.unshift(`You accepted order ${o.id}.`);
  save();toast("Order accepted.");
 }
@@ -670,11 +839,47 @@ function confirmOrder(id){
  save();toast("Delivery confirmed. Thank you!");
 }
 function showOrder(id){
- const o=db.orders.find(x=>x.id===id);if(!o)return;
- if(!canViewOrderDetails(o)){toast("This order's details are private to its buyer and assigned runner.");return}
- const u=currentUser();
- const mine=orderBuyerEmail(o)===u.email;
- openModal("Order details",`<div class="detail-list"><b>${escapeHTML(o.store)}</b><br>Order: ${escapeHTML(o.id)}<br>Buyer: ${escapeHTML(mine?o.buyer:"(you are the runner)")}<br>Runner: ${escapeHTML(o.runner||"Not assigned")}<br>Items: ${escapeHTML(o.items)}<br>Notes: ${escapeHTML(o.notes||"None")}<br>Substitutes: ${o.allowSubs?"✓ Similar item OK if out of stock (same price)":"✗ Ask before substituting"}<br>Tip: ${money(o.fee)}<br>Payment: ${escapeHTML(o.method)}<br>Status: ${escapeHTML(o.status)}</div>${o.receipt?`<img class="receipt-preview" src="${o.receipt}" alt="Uploaded receipt">`:"<p class='muted'>No receipt uploaded yet.</p>"}`);
+  const o=db.orders.find(x=>x.id===id);
+  if(!o)return;
+
+  if(!canViewOrderDetails(o)){
+    toast("This order's details are private to its buyer and assigned runner.");
+    return;
+  }
+
+  const u=currentUser();
+  const mine=orderBuyerEmail(o)===u.email;
+
+  const deliveryHTML=`
+    <div class="detail-list" style="margin-top:12px">
+      <b>📍 Delivery Address</b><br>
+      ${escapeHTML(o.deliveryAddress||"No delivery address provided.")}
+
+      <br><br>
+      <b>Additional Delivery Instructions</b><br>
+      ${escapeHTML(o.deliveryInstructions||"No additional instructions.")}
+    </div>`;
+
+  openModal("Order details",`
+    <div class="detail-list">
+      <b>${escapeHTML(o.store)}</b><br>
+      Order: ${escapeHTML(o.id)}<br>
+      Buyer: ${escapeHTML(mine?o.buyer:"(you are the runner)")}<br>
+      Runner: ${escapeHTML(o.runner||"Not assigned")}<br>
+      Items: ${escapeHTML(o.items)}<br>
+      Notes: ${escapeHTML(o.notes||"None")}<br>
+      Substitutes: ${o.allowSubs?"✓ Similar item OK if out of stock (same price)":"✗ Ask before substituting"}<br>
+      Tip: ${money(o.fee)}<br>
+      Payment: ${escapeHTML(o.method)}<br>
+      Status: ${escapeHTML(o.status)}
+    </div>
+
+    ${deliveryHTML}
+
+    ${o.receipt
+      ? `<img class="receipt-preview" src="${o.receipt}" alt="Uploaded receipt">`
+      : "<p class='muted'>No receipt uploaded yet.</p>"}
+  `);
 }
 
 /* ================= Profile & settings ================= */
