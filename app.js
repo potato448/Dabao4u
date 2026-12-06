@@ -625,7 +625,7 @@ function orderHTML(o){
   }
 
   if(canConfirmOrder(o)){
-    actions+=`<button class="small-btn green" data-confirm="${escapeHTML(o.id)}">Confirm</button>`;
+    actions+=`<button class="small-btn green" data-confirm="${escapeHTML(o.id)}">Order Received</button>`;
   }
 
   if(canCancelOrder(o)){
