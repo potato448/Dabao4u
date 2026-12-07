@@ -10,6 +10,17 @@ A mobile-first student errands / peer-to-peer delivery PWA prototype built with 
 
 You can also run `python -m http.server 8000` from this folder and visit `http://localhost:8000`.
 
+## Install on your phone
+### Android (Chrome)
+1. Open the app's `http://dabao4u.up.railway.app/` link in **Google Chrome**.
+2. Tap the **three-dot menu (`⋮`)** in the top-right corner.
+3. Tap **Install app** (or **Add to Home screen**) and confirm.
+
+### iPhone / iPad (Safari)
+1. Open the app's `http://dabao4u.up.railway.app/` link in **Safari** (third-party iOS browsers may not show the install option).
+2. Tap the **Share** button (square with an upward arrow) at the bottom of the screen.
+3. Scroll down and tap **Add to Home Screen**, then tap **Add**.
+
 > PWA installation and service workers require HTTPS or localhost. Opening `index.html` directly using `file://` will show the app, but service-worker installation will not work.
 
 ## Demo features
